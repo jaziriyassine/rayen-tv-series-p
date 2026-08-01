@@ -2,7 +2,7 @@ name: Series Bot Sync
 
 on:
   schedule:
-    - cron: '30 */8 * * *' # يعمل كل 8 ساعات ونصف (مستقل عن الأفلام)
+    - cron: '30 */8 * * *' # يعمل كل 8 ساعات ونصف
   workflow_dispatch:
 
 jobs:
@@ -11,12 +11,17 @@ jobs:
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
+        
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+          
       - name: Install dependencies
-        run: pip install requests firebase-admin
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests firebase-admin curl_cffi
+          
       - name: Run Series Bot
         env:
           XTREAM_USER: ${{ secrets.XTREAM_USER }}
