@@ -1,37 +1,35 @@
 import os
 import json
-import requests
+from curl_cffi import requests
 
-BASE_URL = "http://foxbleu.org:8789"
-API_URL = f"{BASE_URL}/player_api.php"
+BASE_URL = "http://foxbleu.org:8789/player_api.php"
 USERNAME = os.getenv("XTREAM_USER", "ludovic")
 PASSWORD = os.getenv("XTREAM_PASS", "8333")
 
 if __name__ == "__main__":
-    print("🔄 محاولة الاتصال بإنشاء جلسة وكوكيز...", flush=True)
+    print("🔄 محاولة الاتصال عبر محاكي بصمة المتصفح...", flush=True)
     
-    # استخدام Session للحفاظ على الكوكيز
-    session = requests.Session()
-    
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Linux; Android 15; 23021RAAEG) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-        "Accept": "application/json, text/plain, */*"
+    params = {
+        "username": USERNAME, 
+        "password": PASSWORD, 
+        "action": "get_series"
     }
     
     try:
-        # 1. زيارة الصفحة الرئيسية أولاً لتجاوز حماية الـ CDN الكوكيز
-        session.get(BASE_URL, headers=headers, timeout=15)
+        # استخدام impersonate لخداع الـ CDN وجعله يظن أن الطلب صادر من متصفح كروم حقيقي
+        response = requests.get(BASE_URL, params=params, impersonate="chrome120", timeout=30)
         
-        # 2. إرسال طلب الـ API الفعلي
-        params = {"username": USERNAME, "password": PASSWORD, "action": "get_series"}
-        res = session.get(API_URL, params=params, headers=headers, timeout=30)
-        
-        print(f"📊 كود الاستجابة: {res.status_code}", flush=True)
-        if res.status_code == 200:
+        print(f"📊 كود الاستجابة: {response.status_code}", flush=True)
+        if response.status_code == 200:
             print("✅ نجح الاتصال وتم جلب البيانات بنجاح!")
-            print(res.text[:300])
+            data = response.json()
+            print(f"📦 إجمالي عدد المسلسلات: {len(data)}")
+            
+            # عرض أول مسلسل للتأكد
+            if data:
+                print(f"🎬 أول مسلسل: {data[0].get('name')}")
         else:
-            print(f"❌ ما زال الـ CDN يرفض الطلب. الرد: {res.text[:200]}")
+            print(f"❌ الرد من السيرفر: {response.text[:200]}")
             
     except Exception as e:
         print(f"❌ حدث خطأ: {e}")
