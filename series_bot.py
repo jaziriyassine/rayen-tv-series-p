@@ -3,15 +3,11 @@ import json
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-import firebase_admin
-from firebase_admin import credentials, db
 
 BASE_URL = "http://foxbleu.org:8789/player_api.php"
 USERNAME = os.getenv("XTREAM_USER", "ludovic")
 PASSWORD = os.getenv("XTREAM_PASS", "8333")
-FIREBASE_DATABASE_URL = os.getenv("FIREBASE_DB_URL")
 
-# إعداد جلسة مع ميزة إعادة المحاولة التلقائية عند فشل الاتصال
 def create_session():
     session = requests.Session()
     retries = Retry(total=5, backoff_factor=1, status_forcelist=[500, 502, 503, 504, 512])
