@@ -1,36 +1,33 @@
 import os
 from curl_cffi import requests
 
-BASE_URL = "http://foxbleu.org:8789/player_api.php"
 USERNAME = os.getenv("XTREAM_USER", "ludovic")
 PASSWORD = os.getenv("XTREAM_PASS", "8333")
+BASE_URL = "http://foxbleu.org:8789/player_api.php"
+
+# بناء الرابط كـ نص مباشر بالكامل
+full_url = f"{BASE_URL}?username={USERNAME}&password={PASSWORD}&action=get_series"
 
 if __name__ == "__main__":
-    print("🔄 جاري الاتصال باستخدام محاكي المتصفح (Chrome 120)...", flush=True)
+    print(f"🔗 الرابط المباشر:\n{full_url}\n", flush=True)
+    print("🔄 جاري إرسال الرابط المباشر...", flush=True)
     
-    params = {
-        "username": USERNAME, 
-        "password": PASSWORD, 
-        "action": "get_series"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "*/*"
     }
     
     try:
-        # استخدام بصمة متصفح حقيقي لتجاوز حماية الـ CDN/Proxy
-        response = requests.get(
-            BASE_URL, 
-            params=params, 
-            impersonate="chrome120", 
-            timeout=30
-        )
+        response = requests.get(full_url, headers=headers, impersonate="chrome120", timeout=30)
         
         print(f"📊 كود الاستجابة: {response.status_code}", flush=True)
         print(f"📄 طول نص الرد: {len(response.text)}")
         
         if response.status_code == 200:
-            print("✅ نجح الاتصال وجلب البيانات بنجاح!")
+            print("✅ نجح الاتصال وجلب البيانات!")
             print(response.text[:300])
         else:
-            print(f"❌ نص الرد: {response.text}")
+            print(f"❌ نص الرد: {response.text[:300]}")
             
     except Exception as e:
         print(f"❌ حدث خطأ في الاتصال: {e}")
