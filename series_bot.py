@@ -60,7 +60,7 @@ if __name__ == "__main__":
             
             # ملاحظة: لجلب الكل، قم بإزالة التحديد [:20]، ولكن انتبه أن جلب 8000+ مسلسل سيأخذ وقتاً طويلاً.
             # يمكنك تعديل العدد أو تشغيله تدريجياً.
-            for index, item in enumerate(series_list[:20], start=1):
+            for index, item in enumerate(series_list, start=1):
                 series_id = item.get("series_id")
                 series_name = item.get("name")
                 
