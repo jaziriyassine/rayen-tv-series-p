@@ -1,25 +1,22 @@
-name: Rayan TV Series Sync
+name: Series Bot Sync
 
 on:
   schedule:
-    - cron: '30 */6 * * *' # يعمل كل 6 ساعات ونصف لتجنب الضغط المتزامن
+    - cron: '30 */8 * * *' # يعمل كل 8 ساعات ونصف (مستقل عن الأفلام)
   workflow_dispatch:
 
 jobs:
-  sync-series:
+  run-series-bot:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-
-      - name: Install Dependencies
+      - name: Install dependencies
         run: pip install requests firebase-admin
-
       - name: Run Series Bot
         env:
           XTREAM_USER: ${{ secrets.XTREAM_USER }}
