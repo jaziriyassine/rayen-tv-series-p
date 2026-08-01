@@ -17,7 +17,13 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 def init_firebase():
     if not firebase_admin._apps:
         firebase_creds_json = os.getenv("FIREBASE_SERVICE_ACCOUNT")
-        cred_dict = json.loads(firebase_creds_json)
+        if not firebase_creds_json:
+            raise ValueError("❌ خطأ: متغير البيئة FIREBASE_SERVICE_ACCOUNT غير موجود أو فارغ تماماً في GitHub Secrets!")
+        try:
+            cred_dict = json.loads(firebase_creds_json)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"❌ خطأ: محتوى FIREBASE_SERVICE_ACCOUNT ليس بصيغة JSON صحيحة! التفاصيل: {e}")
+            
         cred = credentials.Certificate(cred_dict)
         firebase_admin.initialize_app(cred, {'databaseURL': FIREBASE_DATABASE_URL})
 
@@ -39,9 +45,25 @@ def fetch_series_list():
         "password": PASSWORD,
         "action": "get_series"  # جلب قائمة المسلسلات الأساسية
     }
-    response = requests.get(BASE_URL, params=params, headers=headers, timeout=30)
-    if response.status_code == 200:
-        return response.json()
+    try:
+        response = requests.get(BASE_URL, params=params, headers=headers, timeout=30)
+        print(f"📡 Status Code: {response.status_code}")
+        print(f"📄 Response Preview: {response.text[:300]}") # طباعة أول 300 حرف لمعرفة محتوى الرد
+        
+        if response.status_code == 200:
+            try:
+                data = response.json()
+                if isinstance(data, list):
+                    return data
+                else:
+                    print("⚠️ السيرفر لم يرجع قائمة (List)، الرد كان:", data)
+                    return []
+            except json.JSONDecodeError:
+                print("❌ خطأ: رد السيرفر ليس بصيغة JSON صالحة (ربما صفحة حماية أو خطأ 403/500).")
+                return []
+    except Exception as e:
+        print(f"❌ حدث استثناء أثناء الاتصال بالسيرفر: {e}")
+    
     return []
 
 def fetch_series_info(series_id):
@@ -52,9 +74,12 @@ def fetch_series_info(series_id):
         "action": "get_series_info",
         "series_id": series_id  # لجلب تفاصيل الحلقات والمواسم للمسلسل الواحد
     }
-    response = requests.get(BASE_URL, params=params, headers=headers, timeout=30)
-    if response.status_code == 200:
-        return response.json()
+    try:
+        response = requests.get(BASE_URL, params=params, headers=headers, timeout=30)
+        if response.status_code == 200:
+            return response.json()
+    except:
+        pass
     return {}
 
 def sync_series_to_firebase():
@@ -73,6 +98,9 @@ def sync_series_to_firebase():
 
     for item in series_list:
         series_id = str(item.get("series_id"))
+        if not series_id:
+            continue
+            
         title = item.get("name", "Unknown")
         poster = item.get("cover", "")
         
@@ -86,7 +114,7 @@ def sync_series_to_firebase():
             "poster": poster,
             "genre": item.get("genre", ""),
             "plot": item.get("plot", ""),
-            "episodes": episodes_data  # يحتوي على هيكل المواسم والحلقات وروابط التشغيل
+            "episodes": episodes_data
         }
         
         updates[series_id] = series_entry
