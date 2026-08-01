@@ -1,47 +1,40 @@
 import os
-import json
+import time
 from curl_cffi import requests
 
-BASE_URL = "http://foxbleu.org:8789"
-API_URL = f"{BASE_URL}/player_api.php"
+BASE_URL = "http://foxbleu.org:8789/player_api.php"
 USERNAME = os.getenv("XTREAM_USER", "ludovic")
 PASSWORD = os.getenv("XTREAM_PASS", "8333")
 
 if __name__ == "__main__":
-    print("🔄 محاولة الاتصال بإنشاء جلسة متصفح وتجاوز الحماية...", flush=True)
+    print("🔄 جاري إرسال الطلب المباشر للـ API...", flush=True)
     
-    session = requests.Session()
-    
+    # الترويسات الدقيقة المستخرجة من تطبيق أندرويد الحقيقي
     headers = {
-        "User-Agent": "okhttp/5.0.0-alpha.2",
-        "Referer": f"{BASE_URL}/",
-        "Accept": "application/json, text/plain, */*"
+        "User-Agent": "Dalvik/2.1.0 (Linux; U; Android 15; 23021RAAEG Build/AQ3A.240829.003)",
+        "Host": "foxbleu.org:8789",
+        "Connection": "Keep-Alive",
+        "Accept-Encoding": "gzip"
+    }
+    
+    params = {
+        "username": USERNAME, 
+        "password": PASSWORD, 
+        "action": "get_series"
     }
     
     try:
-        # 1. زيارة الصفحة الرئيسية أولاً لجلب الكوكيز
-        session.get(BASE_URL, headers=headers, impersonate="chrome120", timeout=15)
-        
-        # 2. إرسال طلب الـ API
-        params = {
-            "username": USERNAME, 
-            "password": PASSWORD, 
-            "action": "get_series"
-        }
-        
-        response = session.get(API_URL, params=params, headers=headers, impersonate="chrome120", timeout=30)
+        # إرسال الطلب مباشرة بدون زيارة الصفحة الرئيسية
+        response = requests.get(BASE_URL, params=params, headers=headers, timeout=30)
         
         print(f"📊 كود الاستجابة: {response.status_code}", flush=True)
-        
-        # طباعة الرد الكامل حرفياً لنرى محتواه
-        print("\n--- 📄 نص الرد القادم من السيرفر ---")
-        print(response.text)
-        print("------------------------------------\n")
+        print(f"📄 طول نص الرد: {len(response.text)}")
         
         if response.status_code == 200:
-            print("✅ نجح الاتصال وتم جلب البيانات بنجاح!")
+            print("✅ نجح الاتصال وجلب البيانات!")
+            print(response.text[:300])
         else:
-            print("❌ السيرفر رفض الطلب بالرمز أعلاه.")
+            print(f"❌ نص الرد: {response.text}")
             
     except Exception as e:
         print(f"❌ حدث خطأ في الاتصال: {e}")
