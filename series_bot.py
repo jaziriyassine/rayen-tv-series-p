@@ -1,5 +1,4 @@
 import os
-from curl_cائف import requests # type: ignore
 from curl_cffi import requests
 
 USERNAME = os.getenv("XTREAM_USER", "ludovic")
